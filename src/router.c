@@ -3,7 +3,6 @@
 #include "../include/utils.h"
 #include "../include/server.h"
 #include <stdio.h>
-#include <turbojpeg.h>
 
 typedef struct {
     SOCKET* client;
@@ -30,7 +29,6 @@ void home(SOCKET* client) {
     if(fileContent != NULL) {
         free(fileContent);
     }
-
 }
 
 void send_to_socket(void* context, void* data, int size) {
@@ -39,7 +37,6 @@ void send_to_socket(void* context, void* data, int size) {
 }
 
 void stream(SOCKET* client, SharedBuffer* shared) {
-    tjhandle tj = tjInitCompress();
     int delay = 15;
     int w = -1;
     int flag = 1;
@@ -55,46 +52,26 @@ void stream(SOCKET* client, SharedBuffer* shared) {
         if(w == -1) { Sleep(delay); continue; }
         InterlockedExchange(&shared->states[w], BUFFER_READ);
 
-        unsigned char* jpg_buf  = NULL;
-        unsigned long  jpg_size = 0;
-
-        tjCompress2(
-            tj,
-            shared->buffers[w],
-            shared->width,
-            0,
-            shared->height,
-            TJPF_BGRA,
-            &jpg_buf, &jpg_size,
-            TJSAMP_420,
-            90,
-            0
-        );
-
-        InterlockedExchange(&shared->states[w], BUFFER_FREE);
-
         char frame_header[128];
         int header_len = sprintf(frame_header,
             "--frame\r\nContent-Type: image/jpeg\r\nContent-Length: %lu\r\n\r\n",
-            jpg_size
+            shared->size[w]
         );
 
-        int total = header_len + (int)jpg_size + 2;
+        int total = header_len + (int)shared->size[w] + 2;
         char* packet = malloc(total);
-        if(packet == NULL) { tjFree(jpg_buf); break; }
 
         memcpy(packet,                         frame_header, header_len);
-        memcpy(packet + header_len,            jpg_buf,      jpg_size);
-        memcpy(packet + header_len + jpg_size, "\r\n",       2);
-
-        tjFree(jpg_buf);
+        memcpy(packet + header_len,            shared->buffers[w],      shared->size[w]);
+        memcpy(packet + header_len + shared->size[w], "\r\n",       2);
 
         int result = send(*client, packet, total, 0);
+
         free(packet);
+        InterlockedExchange(&shared->states[w], BUFFER_FREE);
         if(result == SOCKET_ERROR) break;
     }
 
-    tjDestroy(tj);
     if(w != -1) {
         InterlockedExchange(&shared->states[w], BUFFER_FREE);
     }

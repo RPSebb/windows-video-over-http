@@ -13,9 +13,9 @@ typedef enum {
 typedef struct {
     BYTE* buffers[3];
     LONG  states[3];
+    unsigned long  size[3];
     int   width;
     int   height;
-    int   size;
     LONG  latestReadyIndex;
 } SharedBuffer;
 

@@ -5,6 +5,7 @@
 #include "../include/utils.h"
 #include <signal.h>
 #include <stdio.h>
+#include <turbojpeg.h>
 
 HTTPServer server = {0};
 ScreenCapture cap = {0};
@@ -22,10 +23,6 @@ void handle_sigint(int sig) {
     exit(0);
 }
 
-void initSharedBuffer() {
-
-}
-
 DWORD WINAPI captureThreadFunc(LPVOID arg) {
     ScreenCapture* cap = (ScreenCapture*)arg;
     SharedBuffer*  shared  = cap->userdata;
@@ -35,7 +32,10 @@ DWORD WINAPI captureThreadFunc(LPVOID arg) {
         return 1;
     }
 
+    tjhandle tj = tjInitCompress();
     int canal = 4;
+
+    BYTE* tmp_buffer = malloc(cap->g_width * cap->g_height * canal);
     for(int i = 0; i < 3; i++) {
         shared->buffers[i] = malloc(cap->g_width * cap->g_height * canal);
         shared->states[i] = BUFFER_FREE;
@@ -43,19 +43,29 @@ DWORD WINAPI captureThreadFunc(LPVOID arg) {
 
     shared->width  = cap->g_width;
     shared->height = cap->g_height;
-    shared->size   = cap->g_width * cap->g_height * canal;
 
     const int next[3] = { 1, 2, 0 };
     int index = 2;
-    char name[22];
 
     while(1) {
-        if(capture(cap) != 1) { Sleep(10); continue; }
+        if(capture(cap) != 1) { Sleep(5); continue; }
         while(1) {
             index = next[index];
             if(InterlockedCompareExchange(&shared->states[index], BUFFER_WRITE, BUFFER_FREE) == BUFFER_FREE) break;
         }
-        copyToRam(cap, shared->buffers[index]);
+        copyToRam(cap, tmp_buffer);
+        tjCompress2(
+            tj,
+            tmp_buffer,
+            shared->width,
+            0,
+            shared->height,
+            TJPF_BGRA,
+            &shared->buffers[index], &shared->size[index],
+            TJSAMP_420,
+            90,
+            0
+        );
         InterlockedExchange(&shared->states[index], BUFFER_FREE);
         InterlockedExchange(&shared->latestReadyIndex, index);
         Sleep(5);
