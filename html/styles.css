@@ -9,11 +9,41 @@ body {
     background-color: #0e0e10;
 }
 
-img {
+#stream {
     width: 100vw;
     height: 100vh;
     object-fit: fill; /* Force l'image à s'étirer exactement aux bords */
     position: absolute;
-    top: 0;
-    left: 0;
+    top: 0%;
+    left: 0%;
+}
+
+#play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 70px;
+    background-color: aliceblue;
+    border-radius: 5px;
+}
+
+#play:hover {
+    cursor: pointer;
+    background-color: whitesmoke;
+}
+
+#fullscreen {
+    position: absolute;
+    z-index: 200;
+    bottom: 0%;
+    left: 0%;
+    font-size: 40px;
+    background-color: black;
+    border: none;
+    color: #aaaaaa;
+}
+
+#status {
+    color: white;
 }

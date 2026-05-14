@@ -20,7 +20,7 @@ void handle_sigint(int sig) {
             shared.buffers[i] = NULL;
         }
     }
-    exit(0);
+    exit(sig);
 }
 
 DWORD WINAPI captureThreadFunc(LPVOID arg) {
@@ -48,7 +48,8 @@ DWORD WINAPI captureThreadFunc(LPVOID arg) {
     int index = 2;
 
     while(1) {
-        if(capture(cap) != 1) { Sleep(5); continue; }
+        cap->output->lpVtbl->WaitForVBlank(cap->output);
+        if(capture(cap) != 1) { Sleep(15); continue; }
         while(1) {
             index = next[index];
             if(InterlockedCompareExchange(&shared->states[index], BUFFER_WRITE, BUFFER_FREE) == BUFFER_FREE) break;
@@ -63,12 +64,11 @@ DWORD WINAPI captureThreadFunc(LPVOID arg) {
             TJPF_BGRA,
             &shared->buffers[index], &shared->size[index],
             TJSAMP_420,
-            90,
-            0
+            70,
+            TJFLAG_FASTDCT
         );
         InterlockedExchange(&shared->states[index], BUFFER_FREE);
         InterlockedExchange(&shared->latestReadyIndex, index);
-        Sleep(5);
     }
 
     return 0;

@@ -27,7 +27,7 @@ HttpStatus http_codes[] = {
 #define HTTP_CODES_COUNT (sizeof(http_codes) / sizeof(http_codes[0]))
 
 const char* getHttpStatusStr(int code) {
-    for (int i = 0; i < HTTP_CODES_COUNT; i++) {
+    for (size_t i = 0; i < HTTP_CODES_COUNT; i++) {
         if (http_codes[i].code == code) {
             return http_codes[i].status;
         }

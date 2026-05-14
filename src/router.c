@@ -4,6 +4,8 @@
 #include "../include/server.h"
 #include <stdio.h>
 
+int delay = 10;
+
 typedef struct {
     SOCKET* client;
     SharedBuffer* shared;
@@ -31,20 +33,17 @@ void home(SOCKET* client) {
     }
 }
 
-void send_to_socket(void* context, void* data, int size) {
-    SOCKET* s = (SOCKET*)context;
-    int result = send(*s, (const char*)data, size, 0);
-}
-
 void stream(SOCKET* client, SharedBuffer* shared) {
-    int delay = 15;
     int w = -1;
     int flag = 1;
     setsockopt(*client, IPPROTO_TCP, TCP_NODELAY, (char*)&flag, sizeof(flag));
 
     const char* header =
         "HTTP/1.1 200 OK\r\n"
-        "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n\r\n";
+        "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n"
+        // "Permissions-Policy: screen-wake-lock=(self)\r\n"
+        // "Access-Control-Allow-Origin: *\r\n"
+        "\r\n";
     if(send(*client, header, (int)strlen(header), 0) == SOCKET_ERROR) return;
 
     while(1) {
@@ -61,9 +60,9 @@ void stream(SOCKET* client, SharedBuffer* shared) {
         int total = header_len + (int)shared->size[w] + 2;
         char* packet = malloc(total);
 
-        memcpy(packet,                         frame_header, header_len);
-        memcpy(packet + header_len,            shared->buffers[w],      shared->size[w]);
-        memcpy(packet + header_len + shared->size[w], "\r\n",       2);
+        memcpy(packet, frame_header, header_len);
+        memcpy(packet + header_len, shared->buffers[w], shared->size[w]);
+        memcpy(packet + header_len + shared->size[w], "\r\n", 2);
 
         int result = send(*client, packet, total, 0);
 
